@@ -1,0 +1,48 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Descomprimir el proyecto
+        run: |
+          if [ -f BuscadorTodoEnUno.zip ]; then
+            unzip -o BuscadorTodoEnUno.zip -d .
+            rm BuscadorTodoEnUno.zip
+          fi
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generar Gradle wrapper (si no existe)
+        run: |
+          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 8.7 --no-daemon; fi
+          chmod +x ./gradlew
+
+      - name: Compilar
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Buscora-debug
+          path: app/build/outputs/apk/debug/*.apk
